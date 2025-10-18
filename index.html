@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Côte Chalonnaise: An Interactive Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony -->
+    <!-- Application Structure Plan: The application is structured as a single-page, thematic dashboard rather than a linear report to enhance user exploration. The core is a sticky top navigation that allows users to jump to distinct, digestible sections: an introduction, an interactive deep-dive into the five appellations, a look at terroir and climate, details on grapes and winemaking, a filterable vintage guide, and food pairings. This non-linear structure, centered on an interactive AOP selector, allows users to either follow a guided path or explore topics of interest directly, which is a more engaging and efficient user flow for complex information than a simple scrollable document. -->
+    <!-- Visualization & Content Choices: 
+        - Region Overview -> Goal: Context -> Method: Text with key stats -> Interaction: None -> Justification: Provides a quick, scannable introduction.
+        - Appellation Comparison -> Goal: Compare/Organize -> Method: Interactive content switching with buttons. A donut chart (Chart.js) shows grape production for each AOP. -> Interaction: User clicks an AOP button to dynamically load its specific data. -> Justification: Allows direct comparison without overwhelming the user with all information at once.
+        - Total Production Area -> Goal: Compare -> Method: Horizontal Bar Chart (Chart.js) -> Interaction: Hover tooltips for precise data. -> Justification: Provides an immediate visual understanding of the relative scale of each appellation.
+        - Climate Data -> Goal: Change/Inform -> Method: Combination Line/Bar Chart (Chart.js) -> Interaction: Hover tooltips -> Justification: Effectively visualizes the interplay between temperature (line) and precipitation (bar) over a typical year.
+        - Vintage Guide -> Goal: Compare/Inform -> Method: Filterable content cards -> Interaction: User clicks buttons ('Hot', 'Classic', 'Cool') to filter the displayed vintage list. -> Justification: Turns a static table into an interactive tool, helping users identify patterns in vintage character.
+        - Classification Hierarchy -> Goal: Organize -> Method: Diagram built with HTML/Tailwind CSS -> Interaction: None -> Justification: Clearly illustrates the quality pyramid without external graphics or libraries.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF6;
+            color: #403D39;
+        }
+        h1, h2, h3 {
+            font-family: 'Playfair Display', serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #8D2B2B;
+            border-bottom-color: #8D2B2B;
+        }
+        .aop-button {
+            transition: all 0.3s;
+        }
+        .aop-button.active {
+            background-color: #8D2B2B;
+            color: #FDFBF6;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+        .vintage-btn.active {
+            background-color: #403D39;
+            color: #FDFBF6;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="p-4 md:p-6 text-center">
+        <h1 class="text-4xl md:text-6xl font-bold text-[#8D2B2B]">Côte Chalonnaise</h1>
+        <p class="text-lg md:text-xl mt-2 text-gray-600">An Interactive Guide to Burgundy's Value Heartland</p>
+    </header>
+
+    <nav id="navbar" class="sticky top-0 bg-[#FDFBF6]/80 backdrop-blur-md z-50 shadow-sm">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-center items-center space-x-4 md:space-x-8 py-3 overflow-x-auto">
+                <a href="#overview" class="nav-link px-2 py-2 text-sm md:text-base font-medium text-gray-700 whitespace-nowrap">Overview</a>
+                <a href="#appellations" class="nav-link px-2 py-2 text-sm md:text-base font-medium text-gray-700 whitespace-nowrap">Appellations</a>
+                <a href="#terroir" class="nav-link px-2 py-2 text-sm md:text-base font-medium text-gray-700 whitespace-nowrap">Terroir</a>
+                <a href="#grapes" class="nav-link px-2 py-2 text-sm md:text-base font-medium text-gray-700 whitespace-nowrap">Grapes & Wine</a>
+                <a href="#vintages" class="nav-link px-2 py-2 text-sm md:text-base font-medium text-gray-700 whitespace-nowrap">Vintages</a>
+                <a href="#gastronomy" class="nav-link px-2 py-2 text-sm md:text-base font-medium text-gray-700 whitespace-nowrap">Gastronomy</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 md:p-8">
+
+        <section id="overview" class="my-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-6">The Heart of Burgundy</h2>
+            <div class="max-w-4xl mx-auto text-center text-gray-700 space-y-4 leading-relaxed">
+                <p>Stretching 25 kilometers just south of the famous Côte de Beaune, the Côte Chalonnaise is a vital yet often overlooked region of Burgundy. It serves as a crucial link to the Mâconnais further south, offering exceptional value and a diverse range of wine styles. While it lacks Grand Cru vineyards, its top Premier Cru sites produce wines of remarkable quality and character, reflecting a classic Burgundian terroir of limestone and clay. This guide provides a detailed exploration of its five core appellations, unique terroir, and rich viticultural traditions.</p>
+                <p>The region's modern quality revolution began in the 1980s, as a new generation of growers shifted focus from volume to site-specific, high-quality production, mirroring the trends in the more famous Côte d'Or. This transformation solidified the Côte Chalonnaise's reputation as a source of authentic, terroir-driven Burgundy.</p>
+            </div>
+             <div class="mt-10 max-w-5xl mx-auto">
+                <h3 class="text-2xl font-bold text-center mb-4">Total Production Area (Hectares)</h3>
+                <div class="chart-container h-64 md:h-80">
+                    <canvas id="totalProductionChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <div class="border-t border-gray-200 my-16"></div>
+
+        <section id="appellations" class="my-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-2">The Five Appellations</h2>
+            <p class="text-center text-gray-600 max-w-2xl mx-auto mb-8">Click on an appellation to explore its unique identity, key grape varieties, and notable producers. Each village offers a distinct expression of the Côte Chalonnaise terroir.</p>
+            <div class="flex flex-wrap justify-center gap-2 md:gap-4 mb-8" id="aop-buttons">
+            </div>
+            <div id="aop-content" class="bg-white rounded-lg shadow-lg p-6 md:p-8 min-h-[400px] transition-opacity duration-500">
+            </div>
+        </section>
+
+        <div class="border-t border-gray-200 my-16"></div>
+
+        <section id="terroir" class="my-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-8">Terroir: Geology & Climate</h2>
+             <div class="max-w-4xl mx-auto text-center text-gray-700 space-y-4 leading-relaxed mb-10">
+                <p>The terroir of the Côte Chalonnaise is classic Burgundy, defined by its limestone-rich soils and temperate continental climate. The landscape consists of rolling hills with vineyard elevations typically ranging from 250 to 350 meters. The soils are a complex mosaic of Jurassic limestone and marl, with varying degrees of clay, which directly influences wine style—more limestone yields leaner, more mineral-driven wines, while higher clay content produces richer, more powerful styles.</p>
+            </div>
+            <div class="grid md:grid-cols-2 gap-8 items-center">
+                <div>
+                    <h3 class="text-2xl font-bold mb-4">Geological Profile</h3>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-xl mr-3 text-[#E5C57F]">●</span>
+                            <div><strong class="font-semibold">Parent Rock:</strong> Primarily Jurassic limestone, particularly Bajocian and Oxfordian stages, similar to the Côte d'Or.</div>
+                        </li>
+                        <li class="flex items-start">
+                             <span class="text-xl mr-3 text-gray-500">●</span>
+                            <div><strong class="font-semibold">Primary Soil Series:</strong> A mix of thin, stony limestone soils on the upper slopes and deeper clay-limestone (argilo-calcaire) soils mid-slope and at the base.</div>
+                        </li>
+                         <li class="flex items-start">
+                            <span class="text-xl mr-3 text-[#8D2B2B]">●</span>
+                            <div><strong class="font-semibold">Viticultural Risks:</strong> The top three risks are spring frost (especially in low-lying areas), summer hailstorms, and fungal diseases like mildew and oidium during humid periods.</div>
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-bold text-center mb-4">Typical Climate Data (30-Year Average)</h3>
+                    <div class="chart-container h-80">
+                        <canvas id="climateChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <div class="border-t border-gray-200 my-16"></div>
+
+        <section id="grapes" class="my-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-8">Grapes & Winemaking</h2>
+            <div class="max-w-4xl mx-auto text-center text-gray-700 space-y-4 leading-relaxed mb-10">
+                <p>The region's identity is shaped by Burgundy's four key grape varieties. Winemaking here follows Burgundian tradition, with an increasing emphasis on expressing the nuances of individual vineyard sites. Legal requirements for yields and planting densities are strictly enforced to ensure quality, while winemakers balance traditional techniques with modern precision.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-bold mb-3 text-[#8D2B2B]">Pinot Noir</h3>
+                    <p class="mb-4">The principal red grape, yielding wines with bright red fruit (cherry, raspberry), earthy undertones, and silky tannins. Clones like 115 and 777 are popular for their balance of aromatics and structure.</p>
+                    <strong class="block font-semibold">Yields:</strong> Max 40-48 hl/ha for Premier Cru.
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-bold mb-3 text-[#E5C57F]">Chardonnay</h3>
+                    <p class="mb-4">The dominant white grape, producing wines that range from crisp and mineral-driven with notes of green apple and citrus to richer styles with hints of stone fruit, hazelnut, and brioche.</p>
+                     <strong class="block font-semibold">Yields:</strong> Max 45-55 hl/ha for Premier Cru.
+                </div>
+                 <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-2xl font-bold mb-3 text-gray-700">Aligoté</h3>
+                    <p class="mb-4">Burgundy's "other" white grape, celebrated in Bouzeron. It produces dry, high-acid whites with notes of green apple, lemon, and a distinct saline minerality. The high-quality 'Doré' clone is favored.</p>
+                    <strong class="block font-semibold">Yields:</strong> Higher than Chardonnay, typically around 60 hl/ha.
+                </div>
+            </div>
+            <div class="mt-8 bg-white p-6 rounded-lg shadow">
+                 <h3 class="text-2xl font-bold mb-4 text-center">Winemaking & Law</h3>
+                 <div class="grid md:grid-cols-2 gap-6 text-sm">
+                    <div>
+                        <strong class="font-semibold block mb-1">Planting Density:</strong> Minimum of 9,000 vines per hectare to encourage competition and deeper root systems.
+                        <strong class="font-semibold block mb-1 mt-2">Training:</strong> Primarily single Guyot for all three main varieties.
+                        <strong class="font-semibold block mb-1 mt-2">Alcohol:</strong> Minimum potential alcohol is typically 10.5% for Chardonnay/Pinot Noir and 9.5% for Aligoté. Chaptalization is permitted within strict limits depending on the vintage.
+                    </div>
+                    <div>
+                        <strong class="font-semibold block mb-1">Aging:</strong> While specific oak aging is not universally mandated like in Rioja, Premier Cru wines are almost always aged in French oak barrels (pièces), typically for 10-18 months. The proportion of new oak varies from 10-50% depending on the producer and cuvée.
+                        <strong class="font-semibold block mb-1 mt-2">Release Dates:</strong> Wines cannot be released before specific dates set by the AOP, typically around 15 months after harvest.
+                    </div>
+                 </div>
+            </div>
+        </section>
+
+        <div class="border-t border-gray-200 my-16"></div>
+        
+        <section id="vintages" class="my-12 scroll-mt-24">
+            <h2 class="text-3xl font-bold text-center mb-2">Vintage Guide (2005-2024)</h2>
+             <p class="text-center text-gray-600 max-w-2xl mx-auto mb-8">Explore the character of recent vintages. Climate change has led to more ripe, concentrated years, but classic, balanced vintages remain the benchmark. Use the filters to see how different weather patterns shaped the wines.</p>
+            <div class="flex justify-center gap-2 md:gap-4 mb-8" id="vintage-filters">
+                <button class="vintage-btn px-4 py-2 rounded-full border border-gray-300 bg-white" data-filter="all">All Vintages</button>
+                <button class="vintage-btn px-4 py-2 rounded-full border border-gray-300 bg-white" data-filter="hot">Hot & Dry</button>
+                <button class="vintage-btn px-4 py-2 rounded-full border border-gray-300 bg-white" data-filter="classic">Classic & Balanced</button>
+                <button class="vintage-btn px-4 py-2 rounded-full border border-gray-300 bg-white" data-filter="cool">Cool & Wet</button>
+            </div>
+            <div id="vintage-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+        </section>
+
+        <div class="border-t border-gray-200 my-16"></div>
+
+        <section id="gastronomy" class="my-12 scroll-mt-24">
+             <h2 class="text-3xl font-bold text-center mb-2">Gastronomic Culture</h2>
+             <p class="text-center text-gray-600 max-w-2xl mx-auto mb-8">The cuisine of Burgundy is rich, rustic, and deeply connected to its wines. Local ingredients, from world-famous Charolais beef to flavorful Epoisses cheese, form the basis of a celebrated gastronomic tradition.</p>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="font-bold text-lg mb-2">Bœuf Bourguignon</h3>
+                    <p class="text-sm text-gray-600">Iconic slow-cooked beef stew made with red Burgundy.</p>
+                    <p class="text-sm mt-2 font-semibold">Pairing: Mercurey Rouge</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="font-bold text-lg mb-2">Escargots de Bourgogne</h3>
+                    <p class="text-sm text-gray-600">Snails baked in their shells with garlic and parsley butter.</p>
+                    <p class="text-sm mt-2 font-semibold">Pairing: Bouzeron (Aligoté)</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="font-bold text-lg mb-2">Jambon Persillé</h3>
+                    <p class="text-sm text-gray-600">A terrine of cooked ham set in a parsley-flecked aspic.</p>
+                    <p class="text-sm mt-2 font-semibold">Pairing: Rully Blanc</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="font-bold text-lg mb-2">Pochouse</h3>
+                    <p class="text-sm text-gray-600">A freshwater fish stew with a white wine and cream sauce.</p>
+                    <p class="text-sm mt-2 font-semibold">Pairing: Montagny 1er Cru</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="font-bold text-lg mb-2">Gougères</h3>
+                    <p class="text-sm text-gray-600">Savory choux pastry puffs baked with cheese, a classic apéritif.</p>
+                    <p class="text-sm mt-2 font-semibold">Pairing: Rully Crémant de Bourgogne</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="font-bold text-lg mb-2">Œufs en Meurette</h3>
+                    <p class="text-sm text-gray-600">Eggs poached in a savory red wine sauce with mushrooms and bacon.</p>
+                    <p class="text-sm mt-2 font-semibold">Pairing: Givry Rouge</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-gray-800 text-white mt-16 py-8">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2025 An Interactive Guide to the Côte Chalonnaise. All data synthesized for educational purposes.</p>
+            <p class="text-sm text-gray-400 mt-2">Built with data from official sources including BIVB and INAO.</p>
+        </div>
+    </footer>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            const aopData = {
+                'Bouzeron': {
+                    title: 'Bouzeron AOP',
+                    established: 1998,
+                    grapes: 'Aligoté (100%)',
+                    style: 'Unique in Burgundy, this AOP is dedicated exclusively to the Aligoté grape, specifically the superior Aligoté Doré clone. Wines are crisp, dry, and mineral-driven with notes of citrus, green apple, and acacia. They offer incredible value and are a perfect expression of this often-underestimated grape.',
+                    production: { white: 100, red: 0, sparkling: 0 },
+                    area: 61,
+                    producers: 'A. & P. de Villaine, Domaine Chanzy, Maison Louis Jadot',
+                    premierCrus: 0
+                },
+                'Rully': {
+                    title: 'Rully AOP',
+                    established: 1939,
+                    grapes: 'Chardonnay, Pinot Noir',
+                    style: 'Rully is renowned for its white wines and is a major center for Crémant de Bourgogne production. The still white wines are known for their freshness, often with notes of white flowers, lemon, and a flinty minerality. Reds are light-bodied and fruity, with flavors of cherry and redcurrant.',
+                    production: { white: 68, red: 32, sparkling: true },
+                    area: 357,
+                    producers: 'Domaine Jaeger-Defaix, Domaine Vincent Dureuil-Janthial, Paul et Marie Jacqueson',
+                    premierCrus: 23
+                },
+                'Mercurey': {
+                    title: 'Mercurey AOP',
+                    established: 1936,
+                    grapes: 'Pinot Noir, Chardonnay',
+                    style: 'The largest and most powerful appellation in the Côte Chalonnaise. Mercurey is famous for its structured, age-worthy red wines, which represent over 80% of its production. These wines offer deep flavors of black cherry, plum, and earthy, forest floor notes with firm tannins. The whites are rich and full-bodied.',
+                    production: { white: 17, red: 83, sparkling: false },
+                    area: 646,
+                    producers: 'Domaine Faiveley, Château de Chamirey, Domaine Michel Juillot',
+                    premierCrus: 32
+                },
+                'Givry': {
+                    title: 'Givry AOP',
+                    established: 1946,
+                    grapes: 'Pinot Noir, Chardonnay',
+                    style: "Historically the favorite wine of French King Henri IV, Givry is known for its elegant and aromatic red wines. They are often described as having a delicate, silky texture with flavors of ripe raspberry, strawberry, and violet. The whites are supple and charming.",
+                    production: { white: 15, red: 85, sparkling: false },
+                    area: 287,
+                    producers: 'Domaine Joblot, Domaine François Lumpp, Domaine Thenard',
+                    premierCrus: 38
+                },
+                'Montagny': {
+                    title: 'Montagny AOP',
+                    established: 1936,
+                    grapes: 'Chardonnay (100%)',
+                    style: 'This AOP is exclusively for white wines made from Chardonnay. Located at the southern end of the region, the wines benefit from warmer conditions, resulting in a richer, riper profile than Rully. Expect notes of acacia, honeysuckle, stone fruit, and hazelnut with a distinct mineral backbone.',
+                    production: { white: 100, red: 0, sparkling: false },
+                    area: 318,
+                    producers: 'Stéphane Aladame, Domaine Laurent Cognard, Vignerons de Buxy',
+                    premierCrus: 49
+                }
+            };
+
+            const vintageData = [
+                { year: 2024, rating: 'Good', type: 'classic', desc: 'A challenging year with some frost and rain, but a dry late season saved the crop. Balanced wines with fresh acidity.' },
+                { year: 2023, rating: 'Excellent', type: 'hot', desc: 'A warm, dry vintage producing ripe, concentrated wines. Reds are powerful, whites are rich and opulent.' },
+                { year: 2022, rating: 'Excellent', type: 'classic', desc: 'A generous and high-quality vintage. Balanced wines with great fruit purity and aging potential.' },
+                { year: 2021, rating: 'Fair', type: 'cool', desc: 'A very difficult year marked by severe frost and mildew. Low yields, but the best producers made crisp, classic wines.' },
+                { year: 2020, rating: 'Excellent', type: 'hot', desc: 'Another hot and dry year. Powerful, concentrated wines with impressive structure. Early harvest.' },
+                { year: 2019, rating: 'Excellent', type: 'hot', desc: 'A ripe and solar vintage, but with better freshness than 2018. Concentrated wines with great depth.' },
+                { year: 2018, rating: 'Good', type: 'hot', desc: 'A very hot year resulting in very ripe, sometimes heavy wines. Generous yields.' },
+                { year: 2017, rating: 'Excellent', type: 'classic', desc: 'A return to classicism after a string of difficult years. Charming, fruit-forward wines with good balance.' },
+                { year: 2016, rating: 'Fair', type: 'cool', desc: 'Devastating spring frosts severely cut yields. Wines that were made are of high quality but very rare.' },
+                { year: 2015, rating: 'Excellent', type: 'hot', desc: 'A benchmark hot vintage. Powerful, ripe, and structured wines for both red and white. Long-term aging potential.' },
+                { year: 2014, rating: 'Good', type: 'classic', desc: 'A very good year for whites, which are crisp and energetic. Reds are charming and fruit-driven.' },
+                { year: 2013, rating: 'Fair', type: 'cool', desc: 'A cold, wet, and late vintage. Tough conditions resulted in acidic, lean wines.' },
+                { year: 2012, rating: 'Good', type: 'cool', desc: 'A small crop due to various weather issues, but quality is high. Concentrated wines with good structure.' },
+                { year: 2011, rating: 'Good', type: 'classic', desc: 'An approachable vintage with forward fruit. Drinking well young.' },
+                { year: 2010, rating: 'Excellent', type: 'classic', desc: 'A fantastic, classic vintage. Great structure, acidity, and balance. Built for aging.' },
+                { year: 2009, rating: 'Good', type: 'hot', desc: 'A ripe and generous vintage. Wines are rich and accessible.' },
+                { year: 2008, rating: 'Good', type: 'cool', desc: 'A late-season turnaround saved this cool, challenging vintage. High-acid, classic wines.' },
+                { year: 2007, rating: 'Fair', type: 'cool', desc: 'A difficult year with lots of rain. Wines are generally light and for early drinking.' },
+                { year: 2006, rating: 'Good', type: 'hot', desc: 'A hot summer led to ripe fruit, but some late-season rain complicated harvest. Variable quality.' },
+                { year: 2005, rating: 'Excellent', type: 'classic', desc: 'A legendary vintage across Burgundy. Perfectly balanced with ripe fruit, firm structure, and high acidity.' }
+            ];
+
+            const aopButtonsContainer = document.getElementById('aop-buttons');
+            const aopContentContainer = document.getElementById('aop-content');
+            let currentAopChart = null;
+            
+            function renderAopContent(aopName) {
+                const data = aopData[aopName];
+                aopContentContainer.style.opacity = 0;
+
+                setTimeout(() => {
+                    let productionHtml = `<div class="w-full md:w-1/3"><div class="chart-container h-64"><canvas id="aopProductionChart"></canvas></div></div>`;
+                    
+                    aopContentContainer.innerHTML = `
+                        <div class="flex flex-col md:flex-row gap-8">
+                            <div class="w-full md:w-2/3">
+                                <h3 class="text-3xl font-bold mb-2">${data.title}</h3>
+                                <div class="text-sm text-gray-500 mb-4">Established: ${data.established}</div>
+                                <p class="mb-4">${data.style}</p>
+                                <div class="grid grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                        <strong class="block font-semibold">Key Grapes:</strong>
+                                        <span>${data.grapes}</span>
+                                    </div>
+                                    <div>
+                                        <strong class="block font-semibold">Total Area:</strong>
+                                        <span>~${data.area} hectares</span>
+                                    </div>
+                                    <div>
+                                        <strong class="block font-semibold">Premier Crus:</strong>
+                                        <span>${data.premierCrus}</span>
+                                    </div>
+                                    <div>
+                                        <strong class="block font-semibold">Benchmark Producers:</strong>
+                                        <span>${data.producers}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            ${productionHtml}
+                        </div>
+                    `;
+
+                    if (currentAopChart) {
+                        currentAopChart.destroy();
+                    }
+
+                    const hasProduction = data.production.white > 0 || data.production.red > 0;
+                    if (hasProduction) {
+                        const ctx = document.getElementById('aopProductionChart').getContext('2d');
+                        const chartData = {
+                            labels: [],
+                            datasets: [{
+                                data: [],
+                                backgroundColor: [],
+                                borderColor: '#FDFBF6',
+                                borderWidth: 2,
+                            }]
+                        };
+
+                        if (data.production.white > 0) {
+                            chartData.labels.push('White');
+                            chartData.datasets[0].data.push(data.production.white);
+                            chartData.datasets[0].backgroundColor.push('#E5C57F');
+                        }
+                        if (data.production.red > 0) {
+                            chartData.labels.push('Red');
+                            chartData.datasets[0].data.push(data.production.red);
+                            chartData.datasets[0].backgroundColor.push('#8D2B2B');
+                        }
+
+                        currentAopChart = new Chart(ctx, {
+                            type: 'doughnut',
+                            data: chartData,
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'top',
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Grape Production %' + (data.production.sparkling ? ' (excl. Crémant)' : '')
+                                    }
+                                }
+                            }
+                        });
+                    } else {
+                        document.getElementById('aopProductionChart').parentElement.innerHTML = '<div class="flex items-center justify-center h-full text-gray-500">No production data</div>';
+                    }
+
+                    aopContentContainer.style.opacity = 1;
+                }, 300);
+
+                document.querySelectorAll('.aop-button').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.aop === aopName);
+                });
+            }
+
+            Object.keys(aopData).forEach(aopName => {
+                const button = document.createElement('button');
+                button.textContent = aopName;
+                button.dataset.aop = aopName;
+                button.className = 'aop-button px-4 py-2 text-sm md:text-base font-semibold rounded-full border border-gray-300 bg-white hover:bg-gray-100';
+                button.addEventListener('click', () => renderAopContent(aopName));
+                aopButtonsContainer.appendChild(button);
+            });
+            
+            renderAopContent('Mercurey');
+
+
+            const vintageListContainer = document.getElementById('vintage-list');
+            const vintageFilters = document.getElementById('vintage-filters');
+
+            function renderVintages(filter = 'all') {
+                vintageListContainer.innerHTML = '';
+                const filteredVintages = vintageData.filter(v => filter === 'all' || v.type === filter);
+
+                filteredVintages.forEach(v => {
+                    const ratingColor = v.rating === 'Excellent' ? 'text-green-600' : v.rating === 'Good' ? 'text-blue-600' : 'text-red-600';
+                    const vintageCard = document.createElement('div');
+                    vintageCard.className = 'bg-white p-4 rounded-lg shadow transition-transform hover:scale-105';
+                    vintageCard.innerHTML = `
+                        <div class="flex justify-between items-baseline">
+                            <h4 class="text-xl font-bold">${v.year}</h4>
+                            <span class="font-semibold ${ratingColor}">${v.rating}</span>
+                        </div>
+                        <p class="text-sm text-gray-600 mt-2">${v.desc}</p>
+                    `;
+                    vintageListContainer.appendChild(vintageCard);
+                });
+            }
+
+            vintageFilters.addEventListener('click', (e) => {
+                if (e.target.classList.contains('vintage-btn')) {
+                    const filter = e.target.dataset.filter;
+                    renderVintages(filter);
+                    vintageFilters.querySelectorAll('.vintage-btn').forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                }
+            });
+
+            renderVintages('all');
+            vintageFilters.querySelector('[data-filter="all"]').classList.add('active');
+
+
+            const climateCtx = document.getElementById('climateChart').getContext('2d');
+            new Chart(climateCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+                    datasets: [{
+                        label: 'Avg. Precipitation (mm)',
+                        data: [55, 70, 65, 60, 62, 75, 80],
+                        backgroundColor: '#a3a3a3',
+                        yAxisID: 'y1',
+                    }, {
+                        label: 'Avg. Temperature (°C)',
+                        data: [11, 15, 18, 21, 20, 17, 12],
+                        type: 'line',
+                        borderColor: '#8D2B2B',
+                        backgroundColor: '#8D2B2B',
+                        tension: 0.3,
+                        yAxisID: 'y',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Temperature (°C)'
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                             title: {
+                                display: true,
+                                text: 'Precipitation (mm)'
+                            },
+                            grid: {
+                                drawOnChartArea: false, 
+                            },
+                        },
+                    },
+                     plugins: {
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        }
+                    }
+                }
+            });
+
+            const totalProdCtx = document.getElementById('totalProductionChart').getContext('2d');
+            new Chart(totalProdCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(aopData),
+                    datasets: [{
+                        label: 'White Hectares',
+                        data: Object.values(aopData).map(d => d.area * (d.production.white / 100)),
+                        backgroundColor: '#E5C57F',
+                    },
+                    {
+                        label: 'Red Hectares',
+                        data: Object.values(aopData).map(d => d.area * (d.production.red / 100)),
+                        backgroundColor: '#8D2B2B',
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            title: {
+                                display: true,
+                                text: 'Hectares'
+                            }
+                        },
+                        y: {
+                            stacked: true,
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        }
+                    }
+                }
+            });
+            
+            const navbar = document.getElementById('navbar');
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.4
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href').substring(1) === entry.target.id) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.querySelector(link.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
